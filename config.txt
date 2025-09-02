@@ -1,0 +1,414 @@
+firewall {
+    global-options {
+        log-martians disable
+    }
+}
+interfaces {
+    bridge br156 {
+        address 172.16.156.1/24
+        description br-vsi156
+        mac 00:00:01:02:01:56
+        member {
+            interface eth1.156 {
+            }
+            interface vxlan156 {
+            }
+        }
+        vrf evpn-vrf3
+    }
+    bridge br158 {
+        address 172.16.158.254/24
+        description br-vsi158
+        mac 00:00:01:02:01:58
+        member {
+            interface eth1.158 {
+            }
+            interface vxlan158 {
+            }
+        }
+        vrf evpn-vrf1
+    }
+    bridge br159 {
+        address 172.16.159.254/24
+        description br-vsi159
+        mac 00:00:01:02:01:59
+        member {
+            interface eth1.159 {
+            }
+            interface vxlan159 {
+            }
+        }
+        vrf evpn-vrf2
+    }
+    bridge br10001 {
+        description br-vsi10001
+        member {
+            interface vxlan10001 {
+            }
+        }
+        vrf evpn-vrf1
+    }
+    bridge br10002 {
+        description br-vsi10002
+        member {
+            interface vxlan10002 {
+            }
+        }
+        vrf evpn-vrf2
+    }
+    bridge br10003 {
+        description br-vsi10003
+        member {
+            interface vxlan10003 {
+            }
+        }
+        vrf evpn-vrf3
+    }
+    ethernet eth0 {
+        address 172.16.5.254/24
+        hw-id 00:05:b7:00:bc:5e
+        offload {
+            gro
+            gso
+            sg
+            tso
+        }
+    }
+    ethernet eth1 {
+        hw-id 00:05:b7:00:bc:5f
+        offload {
+            gro
+            gso
+            sg
+            tso
+        }
+        vif 156 {
+        }
+        vif 158 {
+        }
+        vif 159 {
+        }
+    }
+    loopback lo {
+    }
+    virtual-ethernet veth0 {
+        address 172.16.254.1/30
+        description evpn-external
+        peer-name veth1
+    }
+    virtual-ethernet veth1 {
+        address 172.16.254.2/30
+        description evpn-internal
+        peer-name veth0
+        vrf evpn-vrf1
+    }
+    virtual-ethernet veth2 {
+        address 172.16.254.5/30
+        description evpn-vrf2-external
+        peer-name veth3
+    }
+    virtual-ethernet veth3 {
+        address 172.16.254.6/30
+        description evpn-vrf2-internal
+        peer-name veth2
+        vrf evpn-vrf2
+    }
+    virtual-ethernet veth4 {
+        address 172.16.254.9/30
+        description evpn-vrf2-external
+        peer-name veth5
+    }
+    virtual-ethernet veth5 {
+        address 172.16.254.10/30
+        description evpn-vrf2-internal
+        peer-name veth4
+        vrf evpn-vrf3
+    }
+    vxlan vxlan156 {
+        mtu 1500
+        parameters {
+            neighbor-suppress
+            nolearning
+        }
+        port 4789
+        source-address 172.16.5.254
+        vni 156
+    }
+    vxlan vxlan158 {
+        mtu 1500
+        parameters {
+            neighbor-suppress
+            nolearning
+        }
+        port 4789
+        source-address 172.16.5.254
+        vni 158
+    }
+    vxlan vxlan159 {
+        mtu 1500
+        parameters {
+            neighbor-suppress
+            nolearning
+        }
+        port 4789
+        source-address 172.16.5.254
+        vni 159
+    }
+    vxlan vxlan10001 {
+        port 4789
+        source-address 172.16.5.254
+        vni 10001
+    }
+    vxlan vxlan10002 {
+        port 4789
+        source-address 172.16.5.254
+        vni 10002
+    }
+    vxlan vxlan10003 {
+        port 4789
+        source-address 172.16.5.254
+        vni 10003
+    }
+}
+protocols {
+    bgp {
+        address-family {
+            ipv4-unicast {
+                network 172.16.156.0/24 {
+                }
+                network 172.16.158.0/24 {
+                }
+                network 172.16.159.0/24 {
+                }
+                network 172.16.254.0/30 {
+                }
+                network 172.16.254.4/30 {
+                }
+                network 172.16.254.8/30 {
+                }
+                redistribute {
+                }
+            }
+            l2vpn-evpn {
+                advertise-all-vni
+            }
+        }
+        neighbor 172.16.99.70 {
+            peer-group fabric
+        }
+        parameters {
+            router-id 172.16.5.254
+        }
+        peer-group fabric {
+            address-family {
+                ipv4-unicast {
+                }
+                l2vpn-evpn {
+                }
+            }
+            capability {
+                extended-nexthop
+            }
+            remote-as 65000
+        }
+        system-as 65000
+    }
+    static {
+        route 0.0.0.0/0 {
+            next-hop 172.16.5.1 {
+            }
+        }
+        route 172.16.156.0/24 {
+            next-hop 172.16.254.10 {
+            }
+        }
+        route 172.16.158.0/24 {
+            next-hop 172.16.254.2 {
+            }
+        }
+        route 172.16.159.0/24 {
+            next-hop 172.16.254.6 {
+            }
+        }
+    }
+}
+service {
+    dhcp-relay {
+        listen-interface br156
+        server 172.16.0.254
+        upstream-interface eth0
+    }
+    lldp {
+    }
+    ntp {
+        allow-client {
+            address 127.0.0.0/8
+            address 169.254.0.0/16
+            address 10.0.0.0/8
+            address 172.16.0.0/12
+            address 192.168.0.0/16
+            address ::1/128
+            address fe80::/10
+            address fc00::/7
+        }
+        server 172.16.99.70 {
+        }
+        server time1.vyos.net {
+        }
+        server time2.vyos.net {
+        }
+        server time3.vyos.net {
+        }
+    }
+    ssh {
+        port 22
+    }
+}
+system {
+    config-management {
+        commit-revisions 100
+    }
+    console {
+        device ttyS0 {
+            speed 115200
+        }
+    }
+    host-name 5-254-ne
+    login {
+        user vyos {
+            authentication {
+                encrypted-password ****************
+            }
+        }
+    }
+    name-server 1.1.1.1
+    name-server 172.16.1.6
+    option {
+        reboot-on-upgrade-failure 5
+    }
+    syslog {
+        local {
+            facility all {
+                level info
+            }
+            facility local7 {
+                level debug
+            }
+        }
+    }
+    time-zone Asia/Shanghai
+    update-check {
+        auto-check
+        url https://raw.githubusercontent.com/vyos/vyos-rolling-nightly-builds/main/version.json
+    }
+}
+vrf {
+    name evpn-vrf1 {
+        protocols {
+            bgp {
+                address-family {
+                    ipv4-unicast {
+                    }
+                    l2vpn-evpn {
+                        default-originate {
+                            ipv4
+                        }
+                    }
+                }
+                neighbor 172.16.99.70 {
+                    peer-group fabric
+                }
+                peer-group fabric {
+                    address-family {
+                        ipv4-unicast {
+                        }
+                        l2vpn-evpn {
+                        }
+                    }
+                    remote-as 65000
+                }
+                system-as 65000
+            }
+            static {
+                route 0.0.0.0/0 {
+                    next-hop 172.16.254.1 {
+                    }
+                }
+            }
+        }
+        table 200
+        vni 10001
+    }
+    name evpn-vrf2 {
+        protocols {
+            bgp {
+                address-family {
+                    ipv4-unicast {
+                    }
+                    l2vpn-evpn {
+                        default-originate {
+                            ipv4
+                        }
+                    }
+                }
+                neighbor 172.16.99.70 {
+                    peer-group fabric
+                }
+                peer-group fabric {
+                    address-family {
+                        ipv4-unicast {
+                        }
+                        l2vpn-evpn {
+                        }
+                    }
+                    remote-as 65000
+                }
+                system-as 65000
+            }
+            static {
+                route 0.0.0.0/0 {
+                    next-hop 172.16.254.5 {
+                    }
+                }
+            }
+        }
+        table 201
+        vni 10002
+    }
+    name evpn-vrf3 {
+        protocols {
+            bgp {
+                address-family {
+                    ipv4-unicast {
+                    }
+                    l2vpn-evpn {
+                        default-originate {
+                            ipv4
+                        }
+                    }
+                }
+                neighbor 172.16.99.70 {
+                    peer-group fabric
+                }
+                peer-group fabric {
+                    address-family {
+                        ipv4-unicast {
+                        }
+                        l2vpn-evpn {
+                        }
+                    }
+                    remote-as 65000
+                }
+                system-as 65000
+            }
+            static {
+                route 0.0.0.0/0 {
+                    next-hop 172.16.254.9 {
+                    }
+                }
+            }
+        }
+        table 203
+        vni 10003
+    }
+}
